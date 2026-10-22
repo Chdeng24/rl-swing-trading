@@ -1,0 +1,5 @@
+{"setup_id":"1979912345678901234:INTC","status":"ok","entry_limit":92.0,"stop":87.4,"target":92.92,"expires":"session","unencoded_conditions":["Buyers defend 91–92 and the stock starts reclaiming intraday momentum."],"attempts":1,"errors":[]}
+{"setup_id":"1979912345678901234:DRAM","status":"ok","entry_limit":38.5,"stop":36.57,"target":38.88,"expires":"session","unencoded_conditions":["Pullback into 38.00–38.50 holds and reclaims VWAP."],"attempts":1,"errors":[]}
+{"setup_id":"1979912345678901234:AMZN","status":"ok","entry_limit":230.0,"stop":218.5,"target":232.3,"expires":"session","unencoded_conditions":["Holds 228–230 on any early flush and builds a higher low."],"attempts":1,"errors":[]}
+{"setup_id":"1979912345678901234:SPCX","status":"ok","entry_limit":144.0,"stop":136.8,"target":145.44,"expires":"session","unencoded_conditions":["Buyers step in at 142–144 and it holds above the opening range low."],"attempts":1,"errors":[]}
+{"setup_id":"1979912345678901234:SNAP","status":"ok","entry_limit":8.4,"stop":8.82,"target":8.32,"expires":"session","unencoded_conditions":["Rejection from 8.40–8.60 and it loses the premarket low."],"attempts":1,"errors":[]}
