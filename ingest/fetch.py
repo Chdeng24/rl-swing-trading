@@ -29,7 +29,20 @@ OUT_PATH = DATA_DIR / "raw_posts.jsonl"
 
 CHUNK_DAYS = 30
 MAX_EMPTY_CHUNKS = 3  # stop once this many consecutive chunks have no notes (series start)
-COST_PER_1K_TWEETS = 0.15
+
+
+def _record_search_rows(state: dict, count: int, *, blipbird: bool) -> None:
+    """Keep pre-migration chunks at their historical search rate."""
+    state["tweets_billed"] = state.get("tweets_billed", 0) + count
+    if blipbird:
+        state["blipbird_search_rows"] = state.get("blipbird_search_rows", 0) + count
+
+
+def _estimated_cost(state: dict) -> float:
+    new_rows = state.get("blipbird_search_rows", 0)
+    old_rows = state["tweets_billed"] - new_rows
+    return (old_rows * 0.15 + new_rows * 0.30) / 1000
+
 
 # The note header changed several times (see ingest/NOTES.md), so classify by shape instead:
 # a note is a long original post with several cashtags and direction words. Recaps such as
@@ -124,6 +137,7 @@ def run(target: int = 400, handle: str | None = None, stop_at: date | None = Non
         if chunk not in done:
             query = f"from:{handle} #STICKYNOTE since:{since} until:{until}"
             new, cursor, pages = [], None, 0
+            cursors = set()
             while True:
                 tweets, cursor = client.search_page(query, cursor)
                 pages += 1
@@ -131,11 +145,14 @@ def run(target: int = 400, handle: str | None = None, stop_at: date | None = Non
                 seen_ids.update(str(t["id"]) for t in tweets)
                 if not cursor or not tweets:
                     break
+                if cursor in cursors:
+                    raise RuntimeError("Repeated search cursor, leaving chunk incomplete")
+                cursors.add(cursor)
             append_jsonl(TWEETS_PATH, new)
             done.add(chunk)
             state["done_chunks"] = sorted(done)
             state["calls"] += pages
-            state["tweets_billed"] = state.get("tweets_billed", 0) + client.tweets_returned
+            _record_search_rows(state, client.tweets_returned, blipbird=client.blipbird)
             client.tweets_returned = 0
             _save_state(state)
         chunk_notes = sum(
@@ -152,7 +169,7 @@ def run(target: int = 400, handle: str | None = None, stop_at: date | None = Non
     posts = one_per_et_day([to_raw_post(tw) for tw in collect_notes(handle).values()])
     posts = sorted(posts, key=lambda p: p.posted_at)[-target:]
     write_jsonl(OUT_PATH, posts)
-    cost = state["tweets_billed"] / 1000 * COST_PER_1K_TWEETS
+    cost = _estimated_cost(state)
     log.info("wrote %d posts to %s (%d API calls, %d tweets billed, ~$%.3f)",
              len(posts), OUT_PATH, state["calls"], state["tweets_billed"], cost)
     return posts

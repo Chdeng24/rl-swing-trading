@@ -49,4 +49,11 @@ docker compose up -d          # Postgres + pgvector
 python -m eval.run            # features → arms A/B/C/D → reports/results.md (needs data/ from the stages)
 ```
 
+For `python -m ingest.fetch` after the TwitterAPI.io shutdown, set
+`TWEET_PROVIDER=blipbird` and `BLIPBIRD_API_KEY` in `.env`. Keep the existing
+ingest state and tweets. Finished chunks stay skipped. Search is billed per
+returned post before deduplication. The estimate tracks old and new rows
+separately and excludes unfinished chunks. Unset `TWEET_PROVIDER` to restore
+legacy routing. Explicit `TwitterClient(api_key=...)` calls keep that route.
+
 Layout: `ingest/` · `market/` · `sim/` · `agents/` · `rl/` · `eval/` · `analysis/` · design in [`SPEC.md`](SPEC.md).
