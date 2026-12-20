@@ -27,6 +27,8 @@ def _bool(name: str, default: bool) -> bool:
 
 @dataclass(frozen=True)
 class Settings:
+    tweet_provider: str = field(default_factory=lambda: _env("TWEET_PROVIDER", "twitterapi"))
+    blipbird_api_key: str = field(default_factory=lambda: _env("BLIPBIRD_API_KEY"), repr=False)
     twitterapi_key: str = field(default_factory=lambda: _env("TWITTERAPI_KEY"), repr=False)
     tweet_query_handle: str = field(default_factory=lambda: _env("TWEET_QUERY_HANDLE", "TraderTVLive"))
 

@@ -1,4 +1,4 @@
-"""Minimal twitterapi.io client (SPEC section 4)."""
+"""Post search and ID lookup client (SPEC section 4)."""
 from __future__ import annotations
 
 import logging
@@ -33,9 +33,14 @@ _retry = retry(
 
 class TwitterClient:
     def __init__(self, api_key: str | None = None):
+        # Explicit credentials predate provider selection and belong to TwitterAPI.io.
+        self.blipbird = api_key is None and settings.tweet_provider == "blipbird"
+        key = settings.blipbird_api_key if self.blipbird else api_key or settings.twitterapi_key
+        if self.blipbird and not key:
+            raise ValueError("TWEET_PROVIDER=blipbird requires BLIPBIRD_API_KEY")
         self._http = httpx.Client(
-            base_url=BASE,
-            headers={"X-API-Key": api_key or settings.twitterapi_key},
+            base_url="https://api.blipbird.com" if self.blipbird else BASE,
+            headers={"X-API-Key": key},
             timeout=60,
         )
         self.calls = 0
