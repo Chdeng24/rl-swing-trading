@@ -43,8 +43,16 @@ def test_resuming_preserves_old_cost():
     state = {"tweets_billed": 1000}
     assert _estimated_cost(state) == pytest.approx(0.15)
     _record_search_rows(state, 1000, blipbird=True)
-    _record_search_rows(state, 0, blipbird=True)
     assert _estimated_cost(state) == pytest.approx(0.45)
+
+
+def test_empty_search_pages_count_separately_from_returned_posts():
+    state = {"tweets_billed": 0}
+    _record_search_rows(state, 0, blipbird=True, empty_page=True)
+    _record_search_rows(state, 2, blipbird=True, empty_page=True)
+    _record_search_rows(state, 0, blipbird=False, empty_page=True)
+    assert state["tweets_billed"] == 2
+    assert _estimated_cost(state) == pytest.approx(0.0012)
 
 
 def test_repeated_cursor_does_not_complete_chunk(monkeypatch, tmp_path):

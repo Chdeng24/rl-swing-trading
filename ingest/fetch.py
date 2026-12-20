@@ -31,17 +31,19 @@ CHUNK_DAYS = 30
 MAX_EMPTY_CHUNKS = 3  # stop once this many consecutive chunks have no notes (series start)
 
 
-def _record_search_rows(state: dict, count: int, *, blipbird: bool) -> None:
+def _record_search_rows(state: dict, count: int, *, blipbird: bool, empty_page: bool = False) -> None:
     """Keep pre-migration chunks at their historical search rate."""
     state["tweets_billed"] = state.get("tweets_billed", 0) + count
     if blipbird:
         state["blipbird_search_rows"] = state.get("blipbird_search_rows", 0) + count
+        if empty_page:
+            state["blipbird_empty_pages"] = state.get("blipbird_empty_pages", 0) + 1
 
 
 def _estimated_cost(state: dict) -> float:
     new_rows = state.get("blipbird_search_rows", 0)
     old_rows = state["tweets_billed"] - new_rows
-    return (old_rows * 0.15 + new_rows * 0.30) / 1000
+    return (old_rows * 0.15 + (new_rows + state.get("blipbird_empty_pages", 0)) * 0.30) / 1000
 
 
 # The note header changed several times (see ingest/NOTES.md), so classify by shape instead:
@@ -152,7 +154,8 @@ def run(target: int = 400, handle: str | None = None, stop_at: date | None = Non
             done.add(chunk)
             state["done_chunks"] = sorted(done)
             state["calls"] += pages
-            _record_search_rows(state, client.tweets_returned, blipbird=client.blipbird)
+            # Pagination stops at the first empty page, even if it has a cursor.
+            _record_search_rows(state, client.tweets_returned, blipbird=client.blipbird, empty_page=not tweets)
             client.tweets_returned = 0
             _save_state(state)
         chunk_notes = sum(
@@ -170,7 +173,7 @@ def run(target: int = 400, handle: str | None = None, stop_at: date | None = Non
     posts = sorted(posts, key=lambda p: p.posted_at)[-target:]
     write_jsonl(OUT_PATH, posts)
     cost = _estimated_cost(state)
-    log.info("wrote %d posts to %s (%d API calls, %d tweets billed, ~$%.3f)",
+    log.info("wrote %d posts to %s (%d API calls, %d tweets returned, ~$%.5f)",
              len(posts), OUT_PATH, state["calls"], state["tweets_billed"], cost)
     return posts
 
